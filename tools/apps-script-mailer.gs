@@ -1,17 +1,31 @@
 /*
   مرسل إيميلات مجاني للموقع عبر Google Apps Script (يرسل من Gmail مالتك).
-  انسخ هذا الكود كله إلى script.google.com ← مشروع جديد ← الرمز.gs، وبدّل SECRET بكلمة سرية طويلة.
-  الشرح الكامل بـ README، القسم 5.5.
 
+  الكلمة السرية تنقرا من «إعدادات المشروع ← خصائص النص البرمجي» (Script properties):
+    الخاصية: MAIL_APPS_SCRIPT_SECRET     القيمة: نفس الكلمة اللي بـ Render بمتغير MAIL_APPS_SCRIPT_SECRET (24 حرف أو أكثر)
+  المسافات بأول الكلمة وآخرها تنتجاهل من الطرفين، لأن اللصق كثير ما يضيف مسافة أو سطر جديد.
+
+  التشخيص: كل طلب من الموقع يظهر بصفحة «عمليات التنفيذ» (Executions) بالقائمة اليسرى، وإذا انرفض يكتب السبب بالضبط.
   الحد: حوالي 100 رسالة باليوم لحساب Gmail العادي (1500 لحساب Google Workspace).
 */
 
-const SECRET = 'اكتب-هنا-كلمة-سرية-طويلة-24-حرف-او-اكثر';
+function getSecret_() {
+  return String(PropertiesService.getScriptProperties().getProperty('MAIL_APPS_SCRIPT_SECRET') || '').trim();
+}
 
 function doPost(e) {
   try {
+    const secret = getSecret_();
+    if (secret.length < 16) {
+      console.error('الخاصية MAIL_APPS_SCRIPT_SECRET غير موجودة أو أقصر من 16 حرف (طولها الحالي ' + secret.length + ')');
+      return reply_({ ok: false, error: 'script secret not configured' });
+    }
     const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!SECRET || SECRET.length < 16 || data.secret !== SECRET) return reply_({ ok: false, error: 'unauthorized' });
+    const got = String(data.secret || '').trim();
+    if (got !== secret) {
+      console.error('unauthorized: الكلمة اللي وصلت من الموقع طولها ' + got.length + '، والمخزنة هنا طولها ' + secret.length + '. لازم تتطابق حرفاً بحرف.');
+      return reply_({ ok: false, error: 'unauthorized' });
+    }
     const to = String(data.to || '').trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return reply_({ ok: false, error: 'bad recipient' });
     if (MailApp.getRemainingDailyQuota() < 1) return reply_({ ok: false, error: 'daily quota reached' });
@@ -22,15 +36,22 @@ function doPost(e) {
       htmlBody: String(data.html || '').slice(0, 50000),
       name: String(data.fromName || 'Phishing Detector').slice(0, 60)
     });
+    console.log('sent OK، المتبقي اليوم: ' + MailApp.getRemainingDailyQuota());
     return reply_({ ok: true, remaining: MailApp.getRemainingDailyQuota() });
   } catch (err) {
+    console.error('خطأ: ' + (err && err.message || err));
     return reply_({ ok: false, error: String(err && err.message || err).slice(0, 150) });
   }
 }
 
-// للتجربة من داخل المحرر: اختار testSend واضغط «تنفيذ». يرسل رسالة لنفس حسابك.
-function testSend() {
-  MailApp.sendEmail(Session.getActiveUser().getEmail(), 'تجربة Phishing Detector', 'إذا وصلتك هاي الرسالة، السكربت يشتغل.');
+// اختبار كامل من داخل المحرر: اختار selfTest واضغط «تنفيذ». يمر على نفس مسار الموقع ويرسل رسالة لحسابك،
+// وبـ «سجل التنفيذ» تشوف النتيجة. إذا طلع ok:true ووصلتك الرسالة، السكربت سليم 100%.
+function selfTest() {
+  const secret = getSecret_();
+  console.log('طول الكلمة السرية المخزنة: ' + secret.length);
+  const me = Session.getEffectiveUser().getEmail();
+  const out = doPost({ postData: { contents: JSON.stringify({ secret: secret, to: me, subject: 'تجربة Phishing Detector', text: 'السكربت يشتغل.', html: '<p>السكربت يشتغل.</p>', fromName: 'ApexSec' }) } });
+  console.log(out.getContent());
 }
 
 function reply_(obj) {
