@@ -701,7 +701,7 @@ footer {
 .chat-row-user { align-self:flex-start; }
 .chat-row-assistant { align-self:flex-end; flex-direction:row-reverse; }
 @keyframes chatIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-@media (prefers-reduced-motion: reduce) { .chat-row { animation:none; } .typing-dots span { animation:none !important; } }
+html.calm .chat-row { animation:none; } html.calm .typing-dots span { animation:none !important; }
 .chat-avatar { flex:0 0 36px; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:.95rem; }
 .chat-row-user .chat-avatar { background:linear-gradient(135deg,#ff007f,#ff5fa2); color:#fff; }
 .chat-row-assistant .chat-avatar { background:var(--accent-blue); color:var(--bg-primary); }
@@ -897,10 +897,13 @@ footer {
 .font-scale button { flex: 1; padding: 4px 0; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--text-main); font: inherit; font-weight: 800; cursor: pointer; }
 .font-scale button[aria-pressed="true"] { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
 
-/* إمكانية الوصول: إطار واضح للتنقل بلوحة المفاتيح، واحترام إعداد «تقليل الحركة» */
+/* إمكانية الوصول: إطار واضح للتنقل بلوحة المفاتيح، و«راحة العين» (html.calm) توقف كل الحركات.
+   motion.js يضيفها حسب اختيار المستخدم، أو حسب إعداد «تقليل الحركة» بجهازه إذا ما اختار */
 :focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+/* الصفحات اللي ما بيها motion.js (صفحات ثانوية): نرجع لإعداد الجهاز مباشرة */
 @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+    html:not(.motion-ready) *, html:not(.motion-ready) *::before, html:not(.motion-ready) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
 /* «ليش هذي الدرجة؟» */

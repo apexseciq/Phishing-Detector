@@ -238,15 +238,167 @@ header { padding-block: 0.7rem; }
 @keyframes pd-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes pd-scan { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
 
-/* من يختار «تقليل الحركة» بجهازه: كل شي ثابت */
-@media (prefers-reduced-motion: reduce) {
-    .hero-logo, .radar-sweep, .radar-ring.r3, .radar-blip, .brand-radar::before, .scan-loading .scan-track::after,
-    #homePage.active .hero-logo-wrap, #homePage.active .hero-title, #homePage.active .hero-subtitle, #homePage.active .main-actions-grid {
-        animation: none !important;
-    }
-    .radar-ring.r3, .radar-blip { opacity: 0; }
-    .action-card-btn:hover { transform: none; }
-}
+/* «راحة العين»: كل شي ثابت */
+html.calm .hero-logo, html.calm .radar-sweep, html.calm .radar-ring.r3, html.calm .radar-blip, html.calm .brand-radar::before,
+html.calm .scan-loading .scan-track::after, html.calm #homePage.active .hero-logo-wrap, html.calm #homePage.active .hero-title,
+html.calm #homePage.active .hero-subtitle, html.calm #homePage.active .main-actions-grid { animation: none !important; }
+html.calm .radar-ring.r3, html.calm .radar-blip { opacity: 0; }
+html.calm .action-card-btn:hover { transform: none; }
 
 /* روابط صفحة الدخول بنفس لون الهوية */
 .auth-link { color: var(--accent-blue); }
+
+/* ==========================================================================
+   المرحلة الثانية: تلميع الصفحات الداخلية والحركة
+   ========================================================================== */
+
+/* خلفية حيّة هادئة: توهجان يتحركان ببطء شديد خلف كل الصفحات */
+body::before {
+    content: ""; position: fixed; inset: -20vmax; z-index: -2; pointer-events: none;
+    background:
+        radial-gradient(38vmax 30vmax at 18% 12%, var(--accent-soft), transparent 70%),
+        radial-gradient(34vmax 28vmax at 85% 70%, rgba(90, 120, 255, 0.07), transparent 70%);
+    animation: pd-drift 28s ease-in-out infinite alternate;
+}
+body[data-theme="light"]::before {
+    background:
+        radial-gradient(38vmax 30vmax at 18% 12%, rgba(10, 127, 117, 0.07), transparent 70%),
+        radial-gradient(34vmax 28vmax at 85% 70%, rgba(70, 100, 220, 0.05), transparent 70%);
+}
+
+/* تحديد النص وشريط التمرير بلون الهوية */
+::selection { background: var(--accent-glow); color: var(--text-main); }
+html { scrollbar-color: var(--border-color) transparent; }
+
+/* الهيدر: اسم الموقع بتدرّج خفيف */
+.logo span {
+    background: linear-gradient(90deg, var(--text-main), var(--accent-blue));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.current-tab-indicator { background: var(--accent-soft); border-color: var(--accent-glow); color: var(--accent-blue); }
+
+/* الصور الرمزية بألوان الهوية */
+.user-avatar, .acc-avatar { background: linear-gradient(135deg, var(--accent-blue), #4F7DF7); color: var(--on-accent); }
+body[data-theme="light"] .user-avatar, body[data-theme="light"] .acc-avatar { color: #fff; }
+
+/* شارة Pro: لمعة تمر عليها كل فترة */
+.plan-badge.pro, .acc-plan.pro { position: relative; overflow: hidden; }
+.plan-badge.pro::after, .acc-plan.pro::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-120%);
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+    animation: pd-shine 5s ease-in-out infinite;
+}
+
+/* شريط الخطة */
+.plan-banner {
+    border-color: var(--accent-glow);
+    background: linear-gradient(100deg, var(--accent-soft), transparent 60%), var(--bg-card);
+}
+.plan-banner .meter, .acc-bar { border-radius: 999px; overflow: hidden; }
+
+/* الانتقال بين الصفحات: الصفحة الجديدة تطلع بهدوء */
+.page-section.active:not(#homePage) > * { animation: pd-rise 0.45s var(--ease) both; }
+
+/* زر الرجوع: أخف، والسهم يتحرك عند التأشير */
+.back-home-btn { background: transparent; padding: 7px 14px; font-size: 0.85rem; margin-bottom: 1.2rem; }
+.back-home-btn:hover { background: var(--nav-bg); border-color: var(--accent-glow); }
+.back-home-btn i { transition: transform 0.2s var(--ease); }
+.back-home-btn:hover i { transform: translateX(4px); }
+html[dir="ltr"] .back-home-btn:hover i { transform: scaleX(-1) translateX(4px); }
+
+/* عناوين الصفحات الداخلية: خط هوية صغير تحتها يرسم نفسه */
+.page-section:not(#homePage) .scanner-container > div > h2,
+.page-section:not(#homePage) .scanner-container > h2 { position: relative; padding-bottom: 12px; font-size: clamp(1.35rem, 3.6vw, 1.9rem); line-height: 1.4; }
+.page-section:not(#homePage) .scanner-container > div > h2::after,
+.page-section:not(#homePage) .scanner-container > h2::after {
+    content: ""; position: absolute; bottom: 0; inset-inline: calc(50% - 28px); height: 3px; border-radius: 3px;
+    background: var(--accent-blue); transform-origin: center; animation: pd-grow 0.6s 0.15s var(--ease) both;
+}
+
+/* صندوق «شنو يسوي» */
+.plain-explain {
+    border: 1px solid var(--border-color); border-inline-start: 3px solid var(--accent-blue);
+    background: var(--accent-soft); border-radius: var(--radius-m);
+}
+
+/* زر الفحص: لمعة تمر عليه عند التأشير */
+.btn-scan { position: relative; overflow: hidden; }
+.btn-scan::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-130%);
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+}
+.btn-scan:hover::after { animation: pd-shine-once 0.8s var(--ease); }
+
+/* أيقونات بطاقات الأدوات: حركة صغيرة عند التأشير، ودخول متتابع بالرئيسية */
+.action-card-btn:hover > i { animation: pd-nudge 0.5s var(--ease); }
+#homePage.active .main-actions-grid { animation: none; }
+#homePage.active .action-card-btn { animation: pd-rise 0.55s var(--ease) both; }
+#homePage.active .action-card-btn:nth-child(1) { animation-delay: 0.22s; }
+#homePage.active .action-card-btn:nth-child(2) { animation-delay: 0.28s; }
+#homePage.active .action-card-btn:nth-child(3) { animation-delay: 0.34s; }
+#homePage.active .action-card-btn:nth-child(n+4) { animation-delay: 0.42s; }
+
+/* النتيجة: تطلع بهدوء، المقياس يرسم نفسه، والأسباب تتتابع */
+.report-box .report-header { animation: pd-rise 0.45s var(--ease) both; }
+.risk-gauge { animation: pd-pop 0.5s var(--ease) both; }
+.risk-gauge .gauge-value { animation: pd-draw 1s 0.1s var(--ease) both; stroke-linecap: round; }
+.report-details-list li { animation: pd-rise 0.4s var(--ease) both; }
+.report-details-list li:nth-child(2) { animation-delay: 0.05s; }
+.report-details-list li:nth-child(3) { animation-delay: 0.1s; }
+.report-details-list li:nth-child(4) { animation-delay: 0.15s; }
+.report-details-list li:nth-child(n+5) { animation-delay: 0.2s; }
+.factor-bar > span { animation: pd-fill 0.9s 0.2s var(--ease) both; transform-origin: right center; }
+html[dir="ltr"] .factor-bar > span { transform-origin: left center; }
+
+/* الشريط السفلي: الأيقونة الفعّالة تقفز قفزة صغيرة */
+.bottom-nav button.active i { animation: pd-pop 0.35s var(--ease); }
+
+/* الفوتر */
+footer { border-top: 1px solid var(--border-color); background: transparent; }
+
+/* ---------- حركات إضافية ---------- */
+@keyframes pd-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(4vmax, 3vmax, 0); } }
+@keyframes pd-shine { 0%, 70% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes pd-shine-once { to { transform: translateX(130%); } }
+@keyframes pd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pd-nudge { 0%, 100% { transform: none; } 40% { transform: translateY(-3px) rotate(-6deg); } 70% { transform: translateY(0) rotate(3deg); } }
+@keyframes pd-pop { from { transform: scale(0.86); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes pd-draw { from { stroke-dasharray: 0 214; } }
+@keyframes pd-fill { from { transform: scaleX(0); } }
+
+html.calm body::before, html.calm .plan-badge.pro::after, html.calm .acc-plan.pro::after, html.calm .page-section.active > *,
+html.calm .action-card-btn, html.calm .action-card-btn > i, html.calm .report-box .report-header, html.calm .risk-gauge,
+html.calm .risk-gauge .gauge-value, html.calm .report-details-list li, html.calm .factor-bar > span, html.calm .bottom-nav button.active i,
+html.calm .btn-scan::after, html.calm .scanner-container h2::after { animation: none !important; }
+html.calm .plan-badge.pro::after, html.calm .acc-plan.pro::after, html.calm .btn-scan::after { display: none; }
+
+/* صندوق النتيجة: لوح مرفوع بدل الرمادي المعتم، وبالوضع الفاتح نظيف */
+.report-box { background: var(--bg-raised); border-radius: var(--radius-m); }
+body[data-theme="light"] .input-group { background: var(--bg-raised); }
+
+/* ---------- خلفية «الشبكة المحمية» (cyber-bg.js) ----------
+   خلف كل المحتوى، تخفت بوسط الشاشة حتى ما تزاحم الكلام، وما تستقبل أي ضغطة */
+.cyber-bg {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: 0.85;
+    -webkit-mask-image: radial-gradient(ellipse 58% 52% at 50% 45%, rgba(0, 0, 0, 0.06) 35%, #000 82%);
+    mask-image: radial-gradient(ellipse 58% 52% at 50% 45%, rgba(0, 0, 0, 0.06) 35%, #000 82%);
+}
+body[data-theme="light"] .cyber-bg { opacity: 0.6; }
+
+/* ---------- زر «راحة العين» ---------- */
+.calm-toggle {
+    display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border-color); background: var(--nav-bg); color: var(--text-main);
+    font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s !important;
+}
+.calm-toggle:hover { border-color: var(--accent-glow); }
+.calm-toggle.on { background: var(--accent-soft); border-color: var(--accent-blue); color: var(--accent-blue); }
+@media (max-width: 600px) { .calm-toggle { padding: 8px 11px; } }
+/* بالموبايل المحتوى يغطي أغلب الشاشة: الشبكة تبقى بالأطراف فقط */
+@media (max-width: 600px) {
+    .cyber-bg {
+        -webkit-mask-image: linear-gradient(90deg, #000, rgba(0, 0, 0, 0.04) 22%, rgba(0, 0, 0, 0.04) 78%, #000);
+        mask-image: linear-gradient(90deg, #000, rgba(0, 0, 0, 0.04) 22%, rgba(0, 0, 0, 0.04) 78%, #000);
+    }
+}
