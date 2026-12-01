@@ -149,7 +149,7 @@ function errorHtml(message) {
 }
 
 function loadingHtml(text) {
-    return `<div style="text-align:center; padding:1rem;"><i class="fa-solid fa-gear fa-spin" style="font-size:2rem; color:var(--accent-blue);"></i><br><br>${escapeHtml(text)}</div>`;
+    return `<div class="scan-loading" role="status"><div class="scan-track"></div>${escapeHtml(text)}</div>`;
 }
 
 // ==========================================================
