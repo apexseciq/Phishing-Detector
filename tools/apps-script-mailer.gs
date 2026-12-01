@@ -54,6 +54,15 @@ function selfTest() {
   console.log(out.getContent());
 }
 
+// توليد كلمة سرية جديدة وخزنها تلقائياً بخصائص النص البرمجي. شغّلها مرة وحدة، وانسخ الكلمة من السجل لـ Render.
+// تشغيلها مرة ثانية يبدل الكلمة، فلازم تحدّث Render من جديد.
+function makeSecret() {
+  const s = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 32);
+  PropertiesService.getScriptProperties().setProperty('MAIL_APPS_SCRIPT_SECRET', s);
+  console.log('الكلمة السرية الجديدة (انسخها لـ Render):');
+  console.log(s);
+}
+
 function reply_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
