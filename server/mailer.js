@@ -21,8 +21,38 @@ function createMailer(config) {
     const enabled = Boolean(m.enabled);
     let lastError = "";
 
+    // Google Apps Script: الرد دائماً HTTP 200، والنتيجة الحقيقية داخل JSON ({ ok, error })
+    async function sendViaAppsScript({ to, subject, text, html }) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), TIMEOUT_MS * 2);
+        lastError = "";   // كل محاولة تبدي نظيفة حتى السبب المعروض يكون سبب آخر فشل
+        try {
+            const response = await fetch(m.apiBase, {
+                method: "POST", redirect: "follow", signal: controller.signal,
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ secret: m.apiKey, to, subject, text, html, fromName: m.fromName })
+            });
+            const raw = await response.text();
+            let data = null;
+            try { data = JSON.parse(raw); } catch { data = null; }
+            if (!data || data.ok !== true) {
+                const reason = data && data.error ? String(data.error).replace(/[^\w\s:.,()\-\u0600-\u06ff]/g, "").slice(0, 120)
+                    : response.ok ? "رد غير متوقع من السكربت (تأكد إنك نشرته كـ Web app والوصول Anyone)" : `HTTP ${response.status}`;
+                lastError = `Google Apps Script رفض الإرسال: ${reason}`;
+                throw new Error("mail_failed_script");
+            }
+            lastError = "";
+        } catch (error) {
+            if (!lastError) lastError = error.name === "AbortError" ? "انتهت مهلة Google Apps Script." : "تعذر الاتصال بـ Google Apps Script.";
+            throw new Error(error.message && error.message.startsWith("mail_failed_") ? error.message : "mail_unreachable");
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
     async function send({ to, subject, text, html }) {
         if (!enabled) throw new Error("mail_disabled");
+        if (m.provider === "appsscript") return sendViaAppsScript({ to, subject, text, html });
         const url = m.provider === "brevo" ? `${m.apiBase}/v3/smtp/email` : m.provider === "mailjet" ? `${m.apiBase}/v3.1/send` : `${m.apiBase}/emails`;
         const headers = { "Content-Type": "application/json", Accept: "application/json" };
         let body;

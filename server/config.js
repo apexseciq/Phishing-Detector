@@ -20,6 +20,7 @@
   الخطط والدفع:
     PRICE_USD (2), PRICE_IQD (3000), TRIAL_DAYS (30)
     BREVO_API_KEY أو RESEND_API_KEY أو (MAILJET_API_KEY + MAILJET_SECRET_KEY) + MAIL_FROM (+ MAIL_FROM_NAME)   تفعيل التحقق من البريد وإرسال روابط كلمة السر
+    MAIL_APPS_SCRIPT_URL + MAIL_APPS_SCRIPT_SECRET   بديل مجاني: الإرسال من Gmail عبر Google Apps Script (الشرح بـ README، القسم 5.5)
     TELEGRAM_GATEWAY_TOKEN أو (TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM) أو SMS_WEBHOOK_URL   الدخول برقم الهاتف برمز تحقق (انظر server/sms.js). SMS_DAILY_CAP حد الرسائل اليومي (300)
     VISUAL_WORKER_URL + VISUAL_WORKER_TOKEN   الكشف البصري عن صفحات التصيد (خدمة visual-worker المنفصلة)
     PAY_QICARD                       رقم بطاقة الماستر كارد (Qi Card) لاستلام الدفع، يظهر للمشترك (الطريقة الوحيدة)
@@ -99,6 +100,20 @@ function parseAi(env) {
 
 // البريد (التحقق من الإيميل وروابط كلمة السر). يعمل فقط إذا ضُبط المفتاح وعنوان المرسل.
 function parseMail(env) {
+    // Google Apps Script (مجاني، يرسل من Gmail مالتك): رابط Web App + كلمة سر مشتركة. له الأولوية إذا مضبوط
+    const scriptUrl = String(env.MAIL_APPS_SCRIPT_URL || "").trim();
+    const scriptSecret = String(env.MAIL_APPS_SCRIPT_SECRET || "").trim();
+    if (scriptUrl) {
+        let url = "";
+        try {
+            const u = new URL(scriptUrl);
+            if (u.protocol === "https:" && u.hostname === "script.google.com" && /^\/macros\/s\/[\w-]{20,}\/exec$/.test(u.pathname)) url = u.origin + u.pathname;
+        } catch { url = ""; }
+        return {
+            provider: "appsscript", apiKey: scriptSecret, from: "", fromName: cleanEnv(env.MAIL_FROM_NAME || "Phishing Detector", 60),
+            apiBase: url, enabled: Boolean(url && scriptSecret.length >= 16)
+        };
+    }
     const mailjet = env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY;
     const provider = env.BREVO_API_KEY ? "brevo" : env.RESEND_API_KEY ? "resend" : mailjet ? "mailjet" : "";
     // Mailjet يستخدم مفتاحاً عاماً وسرياً (Basic auth): نخزّنهما معاً بصيغة key:secret
